@@ -2,239 +2,145 @@
 <html lang="ko">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>CPU 기반 그래픽카드 추천기</title>
+<title>자동차 진단 챗봇</title>
 
 <style>
-
-*{
-    margin:0;
-    padding:0;
-    box-sizing:border-box;
-}
-
-body{
-    font-family: Arial, sans-serif;
-    min-height:100vh;
-
-    background: linear-gradient(
-        135deg,
-        #0f172a,
-        #1e293b,
-        #111827
-    );
-
-    color:white;
-
-    display:flex;
-    justify-content:center;
-    align-items:center;
-
-    padding:20px;
-}
-
-body::before{
-    content:"";
-    position:fixed;
-    width:100%;
-    height:100%;
-
-    background:
-        radial-gradient(circle at 20% 20%, #38bdf8 0%, transparent 30%),
-        radial-gradient(circle at 80% 80%, #8b5cf6 0%, transparent 30%);
-
-    opacity:0.3;
-    z-index:-1;
-}
-
-.container{
-    width:100%;
-    max-width:800px;
-
-    background:rgba(255,255,255,0.05);
-
-    backdrop-filter:blur(12px);
-
-    border:1px solid rgba(255,255,255,0.15);
-
-    border-radius:20px;
-
-    padding:30px;
-
-    box-shadow:
-        0 0 25px rgba(56,189,248,0.25);
-}
-
-h1{
-    text-align:center;
-    margin-bottom:25px;
-
-    color:#38bdf8;
-
-    text-shadow:
-        0 0 10px #38bdf8;
-}
-
-label{
-    display:block;
-    margin-top:15px;
-    margin-bottom:8px;
-}
-
-select,
-input{
-    width:100%;
-    padding:12px;
-
-    border:1px solid #38bdf8;
-
-    border-radius:10px;
-
-    background:#1e293b;
-
-    color:white;
-
-    font-size:16px;
-}
-
-button{
-    width:100%;
-
-    margin-top:20px;
-
-    padding:14px;
-
-    border:none;
-
-    border-radius:10px;
-
-    background:#38bdf8;
-
-    color:white;
-
-    font-size:18px;
-    font-weight:bold;
-
-    cursor:pointer;
-
-    transition:0.3s;
-}
-
-button:hover{
-
-    background:#0ea5e9;
-
-    box-shadow:
-        0 0 15px #38bdf8,
-        0 0 30px #38bdf8;
-
-    transform:translateY(-2px);
-}
-
-#result{
-
-    margin-top:25px;
-
-    padding:20px;
-
-    border-radius:15px;
-
-    background:rgba(255,255,255,0.05);
-
-    border:1px solid rgba(255,255,255,0.15);
-}
-
-#result h3{
-    color:#38bdf8;
-    margin-bottom:10px;
-}
-
-#result li{
-    margin:8px 0;
-}
-
+body{margin:0;font-family:Arial;background:#eef2f7}
+header{background:#1e3c72;color:white;text-align:center;padding:15px}
+#chat{max-width:720px;margin:20px auto;background:white;height:600px;display:flex;flex-direction:column;border-radius:12px;overflow:hidden}
+#messages{flex:1;padding:15px;overflow-y:auto}
+.msg{margin:8px 0;padding:10px;border-radius:10px;line-height:1.4}
+.user{background:#d6ecff;text-align:right}
+.bot{background:#f1f1f1}
+.input-area{display:flex;border-top:1px solid #ddd}
+input{flex:1;padding:14px;border:none;font-size:15px;outline:none}
+button{width:90px;background:#1e3c72;color:white;border:none;cursor:pointer}
+button:hover{background:#16315c}
 </style>
 </head>
 
 <body>
 
-<div class="container">
+<header>🚗 AI 자동차 고장 진단 (로컬 AI)</header>
 
-<h1>🖥️ CPU & GPU 추천 시스템</h1>
+<div id="chat">
+<div id="messages">
+<div class="msg bot">증상을 입력하세요. (예: 시동이 안 걸려요)</div>
+</div>
 
-<label>제조사</label>
-<select id="brand">
-    <option value="intel">인텔</option>
-    <option value="amd">AMD 라이젠</option>
-</select>
-
-<label>CPU 모델 입력</label>
-<input
-type="text"
-id="cpuInput"
-placeholder="예: 10400F, 5600, 7800X3D">
-
-<button onclick="recommendGPU()">
-추천받기
-</button>
-
-<div id="result"></div>
-
+<div class="input-area">
+<input id="input" placeholder="증상 입력">
+<button onclick="send()">전송</button>
+</div>
 </div>
 
 <script>
 
-const cpuDatabase = {
-
-    "10100f":["GTX 1650","GTX 1660 SUPER","RTX 2060"],
-    "10400f":["RTX 2060","RTX 3060","RTX 4060"],
-    "11400f":["RTX 3060","RTX 4060","RTX 5060"],
-    "12400f":["RTX 3060","RTX 4060","RTX 5070"],
-    "13400f":["RTX 4060","RTX 5070"],
-
-    "12700k":["RTX 5070","RTX 5080"],
-    "13700k":["RTX 5070","RTX 5080","RTX 5090"],
-
-    "3600":["RTX 2060","RTX 3060"],
-    "5600":["RTX 3060","RTX 4060","RTX 5060"],
-    "5600x":["RTX 3060","RTX 4060","RTX 5060"],
-    "5700x":["RTX 4060","RTX 5070"],
-
-    "7500f":["RTX 4060","RTX 5070"],
-    "7600":["RTX 4060 Ti","RTX 5070"],
-    "7800x3d":["RTX 5070","RTX 5080","RTX 5090"]
-};
-
-function recommendGPU(){
-
-    const cpu =
-    document.getElementById("cpuInput")
-    .value
-    .toLowerCase()
-    .trim();
-
-    const result =
-    document.getElementById("result");
-
-    if(cpuDatabase[cpu]){
-
-        result.innerHTML = `
-            <h3>${cpu.toUpperCase()} 추천 그래픽카드</h3>
-            <ul>
-                ${cpuDatabase[cpu]
-                .map(gpu => `<li>${gpu}</li>`)
-                .join("")}
-            </ul>
-        `;
-
-    }else{
-
-        result.innerHTML = `
-            <h3>등록되지 않은 CPU입니다.</h3>
-            <p>예: 10400F, 5600, 12400F, 7800X3D</p>
-        `;
-    }
+function add(text,type){
+const div=document.createElement("div");
+div.className="msg "+type;
+div.innerHTML=text;
+document.getElementById("messages").appendChild(div);
+document.getElementById("messages").scrollTop=
+document.getElementById("messages").scrollHeight;
 }
+
+// 🔥 핵심: "AI 판단 엔진"
+function diagnose(text){
+
+text = text.toLowerCase();
+
+// ENGINE
+if(text.includes("시동") || text.includes("엔진") || text.includes("떨림")){
+return `
+⚙️ <b>엔진 / 시동 문제</b><br><br>
+가능 원인:<br>
+- 배터리 부족<br>
+- 점화 플러그 문제<br>
+- 연료 공급 문제<br><br>
+👉 먼저 배터리 상태를 확인하세요
+`;
+}
+
+// BATTERY
+if(text.includes("배터리") || text.includes("방전") || text.includes("전기")){
+return `
+🔋 <b>배터리 문제</b><br><br>
+가능 원인:<br>
+- 배터리 수명 종료<br>
+- 발전기(알터네이터) 고장<br><br>
+👉 점프 스타트 후 다시 꺼지면 정비 필요
+`;
+}
+
+// BRAKE
+if(text.includes("브레이크") || text.includes("밀림") || text.includes("끼익")){
+return `
+🛑 <b>브레이크 문제</b><br><br>
+가능 원인:<br>
+- 브레이크 패드 마모<br>
+- 브레이크 오일 부족<br><br>
+⚠️ 즉시 점검 권장
+`;
+}
+
+// TIRE
+if(text.includes("타이어") || text.includes("공기압") || text.includes("펑크")){
+return `
+🛞 <b>타이어 문제</b><br><br>
+- 공기압 부족<br>
+- 펑크 가능성<br><br>
+👉 가까운 주유소에서 공기압 체크
+`;
+}
+
+// NOISE
+if(text.includes("소리") || text.includes("딸깍") || text.includes("웅") || text.includes("끼익")){
+return `
+🔊 <b>소음 문제</b><br><br>
+소리 위치가 중요합니다:<br>
+- 엔진 → 내부 부품 문제<br>
+- 바퀴 → 베어링 문제<br>
+- 브레이크 → 패드 마모
+`;
+}
+
+// WARNING
+if(text.includes("경고등") || text.includes("체크엔진")){
+return `
+🚨 <b>경고등 문제</b><br><br>
+엔진 / 배기가스 / 센서 이상 가능성<br>
+👉 OBD 진단기 점검 필요
+`;
+}
+
+// DEFAULT
+return `
+🤖 더 정확한 분석을 위해 이렇게 입력해보세요:<br><br>
+- "시동이 안 걸려요"<br>
+- "브레이크 밟으면 끼익 소리나요"<br>
+- "엔진에서 떨림이 있어요"
+`;
+}
+
+function send(){
+const input=document.getElementById("input");
+const text=input.value.trim();
+if(!text) return;
+
+add(text,"user");
+add(diagnose(text),"bot");
+
+input.value="";
+}
+
+// Enter 지원
+document.getElementById("input").addEventListener("keydown",e=>{
+if(e.key==="Enter"){
+e.preventDefault();
+send();
+}
+});
 
 </script>
 
